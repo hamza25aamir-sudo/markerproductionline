@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ink Marker Production Line</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101820; --panel:#182630; --accent:#52d6c6; --muted:#a9bac4; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(circle at 15% 0%, #1d3540, var(--bg) 55%); color:#f2f7f8; font:16px/1.65 system-ui, Segoe UI, sans-serif; }
+    main { width:min(940px, calc(100% - 32px)); margin:48px auto; }
+    header, section { background:var(--panel); border:1px solid #2b414c; border-radius:18px; padding:28px; margin-bottom:20px; box-shadow:0 12px 32px #0003; }
+    h1 { margin:0 0 6px; font-size:clamp(2rem, 5vw, 3.2rem); line-height:1.1; }
+    h2 { color:var(--accent); margin:0 0 14px; font-size:1.25rem; }
+    p { margin:0 0 14px; color:#d5e0e4; }
+    p:last-child { margin-bottom:0; }
+    .eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.14em; font-size:.78rem; font-weight:700; }
+    figure { margin:22px 0 0; }
+    img { display:block; width:100%; height:auto; border-radius:12px; border:1px solid #38515c; }
+    figcaption { margin-top:8px; color:var(--muted); font-size:.9rem; }
+    a { color:var(--accent); }
+    .note { border-left:3px solid var(--accent); padding-left:14px; color:var(--muted); }
+    footer { color:var(--muted); font-size:.9rem; text-align:center; padding:10px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Applied Mechatronics · Production simulation</div>
+      <h1>Ink Marker Production Line</h1>
+      <p>A Python simulation of how four marker components move through inspection, assembly, final quality control, packaging, and shipment.</p>
+      <figure>
+        <img src="../marker_production_line.gif" alt="Animated diagram of marker components moving through manufacturing and quality-control stations">
+        <figcaption>Simulated component flow through the marker production line.</figcaption>
+      </figure>
+    </header>
+    <section>
+      <h2>Product and process</h2>
+      <p>The marker is built from a writing tip, ink tube, body, and cap. Each part is produced and checked at its own station; accepted parts wait in bins until assembly. Final inspection rejects missing or defective parts, while passing markers are packaged and counted as shipped.</p>
+    </section>
+    <section>
+      <h2>Operator and monitoring view</h2>
+      <p>The Tkinter HMI provides Start, Stop, and Reset controls, live production counters, a stage indicator, and a rejection or fault log. Optional telemetry sends machine state, simulated temperature, part counts, shipped markers, and rejects to InfluxDB for display in a Grafana dashboard.</p>
+    </section>
+    <section>
+      <h2>Tools and project status</h2>
+      <p>The backend is written in Python. Docker Compose defines the local InfluxDB and Grafana services, and the dashboard is provisioned from project files. AI assistance helped review the brief and draft documentation; claims were checked against the source. The project is a classroom simulation and does not control physical factory equipment. <a href="https://github.com/hamza25aamir-sudo/markerproductionline">Project repository</a> (source upload and public website deployment are still pending).</p>
+    </section>
+    <footer>Website draft for the Advanced Programming Project</footer>
+  </main>
+</body>
+</html>

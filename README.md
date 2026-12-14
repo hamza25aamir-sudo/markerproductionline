@@ -92,4 +92,4 @@ python anim.py
 
 ## AI assistance
 
-AI assistance was used to create the portfolio website, write this README, and help configure and publish the repository.
+AI assistance was used to create the portfolio website and write this README.

@@ -1,33 +1,54 @@
 # Marker Production Line
 
-## Task 1 - Product and production line
+A Python simulation of an ink-marker factory. Four component stations make and inspect tips, ink tubes, bodies, and caps. Accepted parts wait in bins for assembly; completed markers pass final quality control, packaging, and shipping. Defects are rejected with a recorded reason.
 
-This project simulates the production of an ink marker. The marker is assembled from four components: a writing tip, an ink tube, a body, and a cap. Each component is made and checked at its own station. Good parts wait in bins until one of each is available, then the line assembles a marker, performs final quality control, packages it, and records it as shipped. The simulation marks defective parts and markers as rejected and records the reason, such as a bent tip, leaking ink tube, cracked body, ill-fitting cap, or misalignment during assembly.
+[View the project portfolio](https://hamza25aamir-sudo.github.io/markerproductionline/)
 
-## Files
+![Animated marker production line](marker_production_line.gif)
 
-- `prod.py` - Python backend, production logic, defect checks, counters, simulated machine temperature, and optional InfluxDB telemetry.
-- `hmi.py` - graphical Tkinter HMI with Start, Stop, Reset, production state, live counters, stage highlighting, and a rejection/fault log.
-- `anim.py` - source code for the animated production-line diagram.
-- `marker_production_line.gif` - generated animation showing the marker components moving through the stations.
-- `docker-compose.yml` - starts InfluxDB and Grafana for local development.
-- `grafana/` - provisions the InfluxDB data source and the marker production dashboard.
+## Features
 
-## Start InfluxDB and Grafana
+- **Production simulation:** component making and quality checks, assembly, final inspection, packaging, and shipping.
+- **Operator HMI:** start a target batch, stop or reset the line, follow live counters and station activity, and review rejects and faults.
+- **Monitoring:** optional InfluxDB telemetry and a preconfigured Grafana dashboard for production counts, machine state, and simulated temperature.
+- **Animation:** a generated GIF that illustrates the flow of parts through the line.
 
-Install and open Docker Desktop, then open PowerShell in this folder and run:
+## Requirements
+
+- Windows, macOS, or Linux with **Python 3.10 or newer**. The HMI requires Tkinter; it is included with most standard Python installers. On Linux, install your distribution's Tkinter package if needed (often named `python3-tk`).
+- **Docker Desktop** (or Docker Engine with the Compose plugin) for the optional InfluxDB and Grafana monitoring stack.
+
+The production simulation and HMI use only the Python standard library. Pillow is only needed if you want to regenerate the GIF.
+
+## Run the production line
+
+Open a terminal in the repository folder. On Windows PowerShell:
+
+```powershell
+python --version
+python hmi.py
+```
+
+Set a production target in the HMI and press **Start**. **Stop** ends the current run; **Reset** clears the counters and rejection log. The simulation also runs a command-line batch of five markers without the HMI:
+
+```powershell
+python prod.py
+```
+
+## Run InfluxDB and Grafana (optional)
+
+Start the local monitoring services from the repository folder:
 
 ```powershell
 docker compose up -d
 ```
 
-Wait for the containers to finish starting. Grafana is at `http://localhost:3001` (login `admin` / `admin`). The provisioned **Marker Production Line** dashboard shows machine temperature, shipped markers, rejected items, component counts, and machine state. InfluxDB is available at `http://localhost:8087`.
+Give InfluxDB and Grafana a short time to initialize. Then open:
 
-These are local classroom demo credentials. Do not reuse them for a public or production server.
+- **Grafana:** [http://localhost:3001](http://localhost:3001) — sign in with `admin` / `admin` and open the **Marker Production Line** dashboard.
+- **InfluxDB:** [http://localhost:8087](http://localhost:8087).
 
-## Send telemetry from the Python line
-
-The Python program uses the standard library to write InfluxDB v2 line protocol; no InfluxDB Python package is required. It sends `temperature_c` in degrees Celsius along with the machine state, good markers shipped, rejects, and part counts. Temperature rises toward a simulated operating level while the line is Productive and cools toward ambient while idle or stopped. In the same PowerShell window, configure the local connection and run the HMI:
+To send telemetry, run the HMI in a terminal configured with the local InfluxDB connection. In PowerShell:
 
 ```powershell
 $env:INFLUX_URL = "http://localhost:8087"
@@ -37,23 +58,38 @@ $env:INFLUX_TOKEN = "my-super-secret-token"
 python hmi.py
 ```
 
-Press **Start** to produce the selected number of markers. **Stop** halts the line; **Reset** clears counters and the rejection log. The HMI shows a fault message in its status area and log if the backend encounters an error. If InfluxDB is not configured or is unavailable, the production simulation continues locally.
+Start a batch in the HMI to generate telemetry. The Python program writes directly to InfluxDB v2 using the standard library, so no InfluxDB Python package is needed. If InfluxDB is not configured or cannot be reached, the simulation continues locally and telemetry is disabled.
 
-You can run the backend without opening the HMI:
+The Compose file uses preset demo credentials (`admin` / `admin` for Grafana and a local InfluxDB token) to make classroom setup straightforward. They are for local development only; change them before exposing these services to a network. The Compose file stores database data in named Docker volumes. Stop the services and keep the data with:
 
 ```powershell
-python prod.py
+docker compose down
 ```
 
-## Regenerate the animated GIF
+To also delete the stored InfluxDB and Grafana data, use `docker compose down -v`.
 
-Pillow is needed only to rebuild the GIF; the supplied GIF is ready to view.
+## Regenerate the animation
+
+The generated `marker_production_line.gif` is included. To recreate it, install Pillow and run:
 
 ```powershell
 python -m pip install pillow
 python anim.py
 ```
 
-## AI use and project limits
+## Project files
 
-The assignment brief says AI-generated code must be disclosed. If you use this project in your submission, include the relevant AI prompt and output in your report appendix, explain any corrections you make, and describe the benefits and limits of AI assistance. Review and personalize the code before submitting. This is a software simulation; it does not control physical factory equipment.
+| File or folder | Purpose |
+| --- | --- |
+| `prod.py` | Production model, defect and quality checks, counters, simulated temperature, and optional InfluxDB writer. |
+| `hmi.py` | Tkinter operator interface for controlling and observing a batch. |
+| `anim.py` | Generates the animated production-line diagram. |
+| `marker_production_line.gif` | Animation displayed above. |
+| `docker-compose.yml` | Local InfluxDB and Grafana services. |
+| `grafana/dashboards/` | Provisioned production monitoring dashboard. |
+| `grafana/provisioning/` | Grafana data source and dashboard setup. |
+| `docs/` | Source and animation for the project portfolio website. |
+
+## Project scope
+
+This is an educational software simulation. It does not control physical factory equipment. If you use AI-generated code in coursework, follow your assignment's disclosure requirements, include the requested prompt/output in your report, and review and explain your changes.

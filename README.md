@@ -90,10 +90,6 @@ python anim.py
 | `grafana/provisioning/` | Grafana data source and dashboard setup. |
 | `docs/` | Source and animation for the project portfolio website. |
 
-## Project scope
-
-This is an educational software simulation. It does not control physical factory equipment.
-
 ## AI assistance
 
-AI tools assisted with parts of this project; I completed other parts myself.
+I used AI as a tool to help with parts of this project, including the portfolio website and README. I completed other parts of the project myself.

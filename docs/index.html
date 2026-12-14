@@ -3,50 +3,343 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ink Marker Production Line</title>
+  <meta name="theme-color" content="#252735">
+  <meta name="description" content="A Python simulation of an ink marker production line with quality control, a Tkinter HMI, InfluxDB telemetry, and Grafana monitoring.">
+  <title>Marker Line | Production System Portfolio</title>
   <style>
-    :root { color-scheme: dark; --bg:#101820; --panel:#182630; --accent:#52d6c6; --muted:#a9bac4; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:radial-gradient(circle at 15% 0%, #1d3540, var(--bg) 55%); color:#f2f7f8; font:16px/1.65 system-ui, Segoe UI, sans-serif; }
-    main { width:min(940px, calc(100% - 32px)); margin:48px auto; }
-    header, section { background:var(--panel); border:1px solid #2b414c; border-radius:18px; padding:28px; margin-bottom:20px; box-shadow:0 12px 32px #0003; }
-    h1 { margin:0 0 6px; font-size:clamp(2rem, 5vw, 3.2rem); line-height:1.1; }
-    h2 { color:var(--accent); margin:0 0 14px; font-size:1.25rem; }
-    p { margin:0 0 14px; color:#d5e0e4; }
-    p:last-child { margin-bottom:0; }
-    .eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.14em; font-size:.78rem; font-weight:700; }
-    figure { margin:22px 0 0; }
-    img { display:block; width:100%; height:auto; border-radius:12px; border:1px solid #38515c; }
-    figcaption { margin-top:8px; color:var(--muted); font-size:.9rem; }
-    a { color:var(--accent); }
-    .note { border-left:3px solid var(--accent); padding-left:14px; color:var(--muted); }
-    footer { color:var(--muted); font-size:.9rem; text-align:center; padding:10px; }
+    :root {
+      color-scheme: dark;
+      --bg: #252735;
+      --bg-deep: #1c1e2a;
+      --panel: #2d3041;
+      --panel-light: #36394b;
+      --text: #f3f2f7;
+      --muted: #c3c2cf;
+      --soft: #9c9baa;
+      --accent: #c59aff;
+      --accent-2: #85e1d1;
+      --line: #ffffff20;
+      --max: 1160px;
+      --shadow: 0 24px 70px #08091055;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 4%, #7356a31c 0, transparent 34rem),
+        radial-gradient(ellipse at 5% 46%, #5b8f9018 0, transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.7 "Segoe UI", Inter, system-ui, sans-serif;
+    }
+    a { color: inherit; }
+    img { max-width: 100%; }
+    .shell { width: min(var(--max), calc(100% - 48px)); margin-inline: auto; }
+    .topbar {
+      position: absolute; z-index: 5; inset: 0 0 auto; height: 74px;
+      border-bottom: 1px solid #ffffff14;
+      background: #1c1e2a5c; backdrop-filter: blur(14px);
+    }
+    .topbar-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: .88rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
+    .brand-mark { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid var(--accent); color: var(--accent); transform: rotate(45deg); border-radius: 8px; font-size: .8rem; }
+    .brand-mark span { transform: rotate(-45deg); }
+    .nav { display: flex; align-items: center; gap: 26px; }
+    .nav a { color: var(--muted); font-size: .88rem; text-decoration: none; transition: color .18s ease; }
+    .nav a:hover, .nav a:focus-visible { color: var(--accent); }
+    .nav .nav-cta { padding: 8px 15px; border: 1px solid #c59aff80; border-radius: 999px; color: var(--text); }
+    .mobile-nav { display: none; position: relative; }
+    .mobile-nav summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; }
+    .mobile-nav summary::-webkit-details-marker { display: none; }
+    .mobile-nav[open] .mobile-links { position: absolute; right: 0; top: 46px; width: 210px; padding: 10px; background: var(--bg-deep); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+    .mobile-links a { display: block; padding: 9px 10px; color: var(--muted); text-decoration: none; }
+    .hero { min-height: 700px; padding: 142px 0 76px; display: flex; align-items: center; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1.08fr; gap: 62px; align-items: center; }
+    .eyebrow { color: var(--accent-2); display: inline-flex; align-items: center; gap: 10px; font-size: .76rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 27px; height: 1px; background: currentColor; }
+    h1 { margin: 18px 0 19px; max-width: 650px; font-size: clamp(3rem, 6vw, 5.2rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 760; }
+    h1 span { color: var(--accent); }
+    .hero-copy { max-width: 590px; color: var(--muted); font-size: 1.1rem; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 12px 19px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; font-size: .9rem; font-weight: 680; transition: transform .18s ease, background .18s ease, border .18s ease; }
+    .button:hover { transform: translateY(-2px); border-color: #ffffff70; }
+    .button-primary { background: var(--accent); border-color: var(--accent); color: #24202f; }
+    .button-primary:hover { background: #d3b5ff; }
+    .button-quiet { color: var(--text); background: #ffffff08; }
+    .hero-meta { margin-top: 35px; display: flex; align-items: center; flex-wrap: wrap; gap: 9px; color: var(--soft); font-size: .78rem; }
+    .hero-meta span { padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; }
+    .hero-art { position: relative; padding: 15px; border: 1px solid #ffffff26; border-radius: 20px; background: linear-gradient(140deg, #ffffff12, #ffffff03); box-shadow: var(--shadow); transform: rotate(1deg); }
+    .hero-art::before { content: "SIMULATED PRODUCTION FLOW"; position: absolute; top: -13px; left: 24px; padding: 2px 9px; color: var(--accent-2); background: var(--bg); font-size: .68rem; letter-spacing: .13em; }
+    .hero-art img { display: block; width: 100%; border-radius: 11px; background: #191b25; }
+    .art-caption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 5px 0; color: var(--soft); font-size: .78rem; }
+    .live-dot { width: 8px; height: 8px; display: inline-block; margin-right: 7px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 12px var(--accent-2); }
+    .section { padding: 88px 0; }
+    .section-alt { background: #1f212d; border-block: 1px solid #ffffff0d; }
+    .section-heading { max-width: 760px; margin: 0 auto 43px; text-align: center; }
+    .section-heading h2 { margin: 13px 0 12px; font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -.04em; line-height: 1.12; }
+    .section-heading .section-summary { margin: 0; color: var(--muted); }
+    h2, h3 { font-weight: 720; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .stat { min-height: 138px; padding: 22px; background: linear-gradient(145deg, #ffffff0d, #ffffff03); border: 1px solid var(--line); border-radius: 16px; }
+    .stat-value { display: block; color: var(--accent); font-size: 2.2rem; font-weight: 760; line-height: 1; }
+    .stat-label { display: block; margin-top: 12px; color: var(--muted); font-size: .88rem; }
+    .flow-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; counter-reset: flow; }
+    .flow-step { position: relative; min-height: 190px; padding: 23px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 15px; counter-increment: flow; }
+    .flow-step::before { content: "0" counter(flow); color: var(--accent); font-size: .76rem; font-weight: 750; letter-spacing: .1em; }
+    .flow-step h3 { margin: 15px 0 5px; font-size: 1.04rem; }
+    .flow-step-copy { margin: 0; color: var(--muted); font-size: .88rem; }
+    .flow-step:not(:last-child)::after { content: "→"; position: absolute; z-index: 1; right: -17px; top: 50%; display: grid; place-items: center; width: 23px; height: 23px; color: var(--accent-2); background: var(--bg); border: 1px solid var(--line); border-radius: 50%; transform: translateY(-50%); }
+    .spotlight { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+    .spotlight + .spotlight { margin-top: 86px; }
+    .spotlight.reverse .spotlight-visual { order: 2; }
+    .spotlight h2 { margin: 12px 0 15px; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; letter-spacing: -.04em; }
+    .spotlight-copy p { color: var(--muted); }
+    .feature-list { padding: 0; margin: 22px 0 0; list-style: none; }
+    .feature-list li { position: relative; padding: 8px 0 8px 25px; color: var(--muted); border-bottom: 1px solid #ffffff12; }
+    .feature-list li::before { content: "✓"; position: absolute; left: 0; color: var(--accent-2); font-weight: 800; }
+    .visual-card { padding: 19px; background: linear-gradient(145deg, #ffffff10, #ffffff03); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+    .visual-caption { margin: 12px 4px 0; color: var(--soft); font-size: .78rem; }
+    .hmi-window { overflow: hidden; border: 1px solid #ffffff2a; border-radius: 13px; background: #171923; }
+    .window-bar { height: 35px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #292b39; color: #aaa9b7; font-size: .68rem; }
+    .window-dot { width: 7px; height: 7px; background: #ff7b78; border-radius: 50%; }
+    .window-dot:nth-child(2) { background: #f1bd65; }
+    .window-dot:nth-child(3) { background: #77d7a4; }
+    .window-title { margin-left: 7px; }
+    .hmi-screen { padding: 17px; }
+    .hmi-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 13px; border-bottom: 1px solid #ffffff17; }
+    .hmi-heading strong { font-size: .8rem; letter-spacing: .08em; }
+    .state-chip { color: var(--accent-2); background: #85e1d115; border: 1px solid #85e1d155; border-radius: 999px; padding: 4px 9px; font-size: .66rem; }
+    .hmi-controls { display: flex; gap: 7px; margin: 14px 0; }
+    .hmi-controls span { padding: 6px 12px; border: 1px solid #ffffff25; border-radius: 6px; color: #c7c6d0; font-size: .66rem; }
+    .hmi-controls span:first-child { color: #252735; background: var(--accent); border-color: var(--accent); }
+    .hmi-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .hmi-count { padding: 10px; background: #ffffff08; border: 1px solid #ffffff12; border-radius: 8px; }
+    .hmi-count small { display: block; color: var(--soft); font-size: .6rem; text-transform: uppercase; letter-spacing: .05em; }
+    .hmi-count b { display: block; margin-top: 4px; font-size: 1.1rem; }
+    .station-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 14px; }
+    .station { padding: 9px 4px; text-align: center; color: #c7c6d0; background: #ffffff07; border: 1px solid #ffffff18; border-radius: 6px; font-size: .57rem; }
+    .station.active { color: var(--accent-2); background: #85e1d111; border-color: #85e1d177; }
+    .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dash-panel { min-height: 114px; padding: 13px; background: #191b26; border: 1px solid #ffffff1a; border-radius: 10px; }
+    .dash-panel h3 { margin: 0 0 12px; color: var(--muted); font-size: .68rem; font-weight: 600; }
+    .dash-value { color: var(--accent-2); font-size: 1.65rem; font-weight: 730; }
+    .dash-unit { margin-left: 4px; color: var(--soft); font-size: .72rem; }
+    .chart { width: 100%; height: 52px; }
+    .chart path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .chart .grid-line { stroke: #ffffff17; stroke-width: 1; }
+    .state-bars { display: flex; gap: 3px; align-items: end; height: 54px; }
+    .state-bars span { flex: 1; border-radius: 3px 3px 0 0; background: var(--accent-2); opacity: .8; }
+    .state-bars span:nth-child(3n) { background: #f1bd65; }
+    .state-bars span:nth-child(5n) { background: var(--accent); }
+    .arch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: stretch; }
+    .arch-node { padding: 14px 8px; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: #ffffff08; }
+    .arch-node strong { display: block; font-size: .79rem; }
+    .arch-node small { color: var(--soft); font-size: .63rem; }
+    .arch-arrow { display: none; }
+    .stack { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+    .stack span { padding: 6px 11px; color: var(--muted); background: #ffffff08; border: 1px solid var(--line); border-radius: 999px; font-size: .78rem; }
+    .notice { margin-top: 20px; padding: 15px 17px; border-left: 3px solid #f1bd65; color: var(--muted); background: #f1bd650d; font-size: .88rem; }
+    .cta { padding: 70px 0; text-align: center; background: linear-gradient(115deg, #66478a, #3f4968); }
+    .cta h2 { margin: 0 auto 12px; max-width: 700px; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.13; letter-spacing: -.04em; }
+    .cta p { max-width: 650px; margin: 0 auto 24px; color: #e0ddea; }
+    .cta .button-primary { background: #fff; border-color: #fff; color: #30243d; }
+    footer { padding: 28px 0; color: var(--soft); font-size: .78rem; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+    footer a { color: var(--muted); text-decoration: none; }
+    @media (max-width: 860px) {
+      .hero-grid, .spotlight { grid-template-columns: 1fr; gap: 36px; }
+      .hero { min-height: auto; padding-top: 125px; }
+      .hero-art { max-width: 720px; margin: 5px auto 0; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .flow-grid { grid-template-columns: repeat(2, 1fr); }
+      .flow-step:nth-child(2)::after { display: none; }
+      .spotlight.reverse .spotlight-visual { order: 0; }
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 30px, var(--max)); }
+      .topbar { height: 64px; }
+      .brand { font-size: .72rem; letter-spacing: .08em; }
+      .nav { display: none; }
+      .mobile-nav { display: block; }
+      .hero { padding: 108px 0 58px; }
+      h1 { font-size: clamp(2.7rem, 14vw, 4rem); }
+      .hero-copy { font-size: 1rem; }
+      .section { padding: 64px 0; }
+      .stats, .flow-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .stat { min-height: 122px; padding: 16px; }
+      .stat-value { font-size: 1.8rem; }
+      .flow-step { min-height: 176px; padding: 17px 14px; }
+      .flow-step:not(:last-child)::after { display: none; }
+      .spotlight + .spotlight { margin-top: 56px; }
+      .dashboard { gap: 7px; }
+      .dash-panel { min-height: 102px; padding: 10px; }
+      .arch { grid-template-columns: repeat(2, 1fr); }
+      .footer-inner { display: block; text-align: center; }
+      .footer-inner > * + * { margin-top: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <div class="eyebrow">Applied Mechatronics · Production simulation</div>
-      <h1>Ink Marker Production Line</h1>
-      <p>A Python simulation of how four marker components move through inspection, assembly, final quality control, packaging, and shipment.</p>
-      <figure>
-        <img src="../marker_production_line.gif" alt="Animated diagram of marker components moving through manufacturing and quality-control stations">
-        <figcaption>Simulated component flow through the marker production line.</figcaption>
-      </figure>
-    </header>
-    <section>
-      <h2>Product and process</h2>
-      <p>The marker is built from a writing tip, ink tube, body, and cap. Each part is produced and checked at its own station; accepted parts wait in bins until assembly. Final inspection rejects missing or defective parts, while passing markers are packaged and counted as shipped.</p>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top" aria-label="Marker Line home"><span class="brand-mark"><span>M</span></span><span>Marker Line</span></a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#process">Process</a><a href="#operator">HMI</a><a href="#monitoring">Monitoring</a><a class="nav-cta" href="#project">Project</a>
+      </nav>
+      <details class="mobile-nav">
+        <summary>Menu</summary>
+        <nav class="mobile-links" aria-label="Mobile navigation">
+          <a href="#process">Production process</a><a href="#operator">Operator HMI</a><a href="#monitoring">Monitoring</a><a href="#project">Project details</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="shell hero-grid">
+        <div>
+          <div class="eyebrow">Applied Mechatronics · Project Portfolio</div>
+          <h1>Inside the <span>Marker</span> Production Line</h1>
+          <p class="hero-copy">A Python simulation that brings a small factory line to life: four marker components, quality checks at each stage, an operator HMI, and a live monitoring path.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#process">Explore the line <span aria-hidden="true">↓</span></a>
+            <a class="button button-quiet" href="https://github.com/hamza25aamir-sudo/markerproductionline">View source repository <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="hero-meta" aria-label="Technologies">
+            <span>Python</span><span>Tkinter</span><span>InfluxDB</span><span>Grafana</span><span>Docker Compose</span>
+          </div>
+        </div>
+        <figure class="hero-art">
+          <img src="assets/marker_production_line.gif" alt="Animated diagram showing marker components moving through manufacturing and quality-control stations">
+          <figcaption class="art-caption"><span><i class="live-dot" aria-hidden="true"></i>Simulated production flow</span><span>Four components · one finished marker</span></figcaption>
+        </figure>
+      </div>
     </section>
-    <section>
-      <h2>Operator and monitoring view</h2>
-      <p>The Tkinter HMI provides Start, Stop, and Reset controls, live production counters, a stage indicator, and a rejection or fault log. Optional telemetry sends machine state, simulated temperature, part counts, shipped markers, and rejects to InfluxDB for display in a Grafana dashboard.</p>
+
+    <section class="section" aria-labelledby="overview-title">
+      <div class="shell">
+        <div class="section-heading">
+          <div class="eyebrow">Project at a glance</div>
+          <h2 id="overview-title">A compact factory, modeled in software</h2>
+          <div class="section-summary">The simulation follows separate parts through inspection, assembly, and packaging, with clear production status for the operator.</div>
+        </div>
+        <div class="stats">
+          <article class="stat"><span class="stat-value">04</span><span class="stat-label">marker components</span></article>
+          <article class="stat"><span class="stat-value">02</span><span class="stat-label">quality-control levels</span></article>
+          <article class="stat"><span class="stat-value">03</span><span class="stat-label">operator controls</span></article>
+          <article class="stat"><span class="stat-value">02</span><span class="stat-label">monitoring services</span></article>
+        </div>
+      </div>
     </section>
-    <section>
-      <h2>Tools and project status</h2>
-      <p>The backend is written in Python. Docker Compose defines the local InfluxDB and Grafana services, and the dashboard is provisioned from project files. AI assistance helped review the brief and draft documentation; claims were checked against the source. The project is a classroom simulation and does not control physical factory equipment. <a href="https://github.com/hamza25aamir-sudo/markerproductionline">Project repository</a> (source upload and public website deployment are still pending).</p>
+
+    <section class="section section-alt" id="process" aria-labelledby="process-title">
+      <div class="shell">
+        <div class="section-heading">
+          <div class="eyebrow">01 · Production logic</div>
+          <h2 id="process-title">Four inputs. One inspected marker.</h2>
+          <p>Each component is made and checked before it reaches assembly. Failed parts are rejected with a recorded reason.</p>
+        </div>
+        <div class="flow-grid">
+          <article class="flow-step"><h3>Make components</h3><div class="flow-step-copy">Produce the writing tip, ink tube, marker body, and cap as separate parts.</div></article>
+          <article class="flow-step"><h3>Inspect components</h3><div class="flow-step-copy">Simulate part defects and send failed components to the rejection log.</div></article>
+          <article class="flow-step"><h3>Assemble and inspect</h3><div class="flow-step-copy">Combine accepted parts, then reject incomplete markers or simulated assembly faults.</div></article>
+          <article class="flow-step"><h3>Package and count</h3><div class="flow-step-copy">Package accepted markers and update shipped, component, and reject totals.</div></article>
+        </div>
+      </div>
     </section>
-    <footer>Website draft for the Advanced Programming Project</footer>
+
+    <section class="section" id="operator" aria-labelledby="operator-title">
+      <div class="shell">
+        <div class="spotlight">
+          <div class="spotlight-copy">
+            <div class="eyebrow">02 · Operator interface</div>
+            <h2 id="operator-title">A clear view of the line</h2>
+            <p>The Tkinter HMI provides Start, Stop, and Reset controls, a target quantity, a production-state indicator, live counters, a stage display, and a rejection or fault log.</p>
+            <ul class="feature-list">
+              <li>Start a run and set its production target</li>
+              <li>Follow which station is active</li>
+              <li>See rejected items and their fault reasons</li>
+              <li>Reset the counters and event log between runs</li>
+            </ul>
+          </div>
+          <div class="spotlight-visual">
+            <figure class="visual-card">
+              <div class="hmi-window" role="img" aria-label="Illustrative preview of the production-line HMI">
+                <div class="window-bar"><i class="window-dot"></i><i class="window-dot"></i><i class="window-dot"></i><span class="window-title">Marker Production Line · HMI</span></div>
+                <div class="hmi-screen">
+                  <div class="hmi-heading"><strong>PRODUCTION CONTROL</strong><span class="state-chip">● STANDBY</span></div>
+                  <div class="hmi-controls"><span>▶ START</span><span>■ STOP</span><span>↻ RESET</span></div>
+                  <div class="hmi-counts"><div class="hmi-count"><small>Shipped</small><b>0</b></div><div class="hmi-count"><small>Rejected</small><b>0</b></div><div class="hmi-count"><small>Target</small><b>—</b></div></div>
+                  <div class="station-row"><span class="station active">TIP + QC</span><span class="station">INK TUBE</span><span class="station">BODY + CAP</span><span class="station">FINAL QC</span></div>
+                </div>
+              </div>
+              <figcaption class="visual-caption">Illustrative interface preview based on the HMI controls and fields.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="monitoring" aria-labelledby="monitoring-title">
+      <div class="shell">
+        <div class="spotlight reverse">
+          <div class="spotlight-copy">
+            <div class="eyebrow">03 · Production monitoring</div>
+            <h2 id="monitoring-title">From machine events to a dashboard</h2>
+            <p>When configured, the Python backend writes line-protocol measurements to InfluxDB. Grafana reads the bucket and displays production counts, rejects, part counts, simulated temperature, and machine state.</p>
+            <div class="stack"><span>Python telemetry writer</span><span>InfluxDB 2.7</span><span>Grafana 11</span><span>Docker Compose</span></div>
+            <div class="notice">The plotted elements below illustrate the configured dashboard signals; they are not live production readings.</div>
+          </div>
+          <div class="spotlight-visual">
+            <figure class="visual-card">
+              <div class="dashboard" role="img" aria-label="Illustrative Grafana dashboard with marker counts, simulated temperature, and machine-state panels">
+                <div class="dash-panel"><h3>Good markers shipped</h3><span class="dash-value">Count</span><span class="dash-unit">over time</span></div>
+                <div class="dash-panel"><h3>Rejected items</h3><span class="dash-value">Count</span><span class="dash-unit">by run</span></div>
+                <div class="dash-panel"><h3>Simulated temperature</h3><svg class="chart" viewBox="0 0 220 54" preserveAspectRatio="none" aria-hidden="true"><path class="grid-line" d="M0 12H220M0 29H220M0 46H220"/><path d="M2 41 C20 39 25 23 43 29 S68 43 84 26 S113 18 128 25 S151 36 168 17 S198 30 218 8"/></svg></div>
+                <div class="dash-panel"><h3>Machine state</h3><div class="state-bars" aria-hidden="true"><span style="height:44%"></span><span style="height:66%"></span><span style="height:52%"></span><span style="height:81%"></span><span style="height:64%"></span><span style="height:73%"></span><span style="height:40%"></span><span style="height:86%"></span><span style="height:61%"></span><span style="height:77%"></span></div></div>
+              </div>
+              <figcaption class="visual-caption">Illustrative dashboard composition; values are intentionally omitted.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="project" aria-labelledby="project-title">
+      <div class="shell">
+        <div class="section-heading">
+          <div class="eyebrow">04 · System overview</div>
+          <h2 id="project-title">A small, connected architecture</h2>
+          <div class="section-summary">The operator interface, production model, and telemetry stack each have a distinct role.</div>
+        </div>
+        <div class="visual-card">
+          <div class="arch" aria-label="System architecture: Tkinter HMI sends control events to the Python production simulation, which writes telemetry to InfluxDB for Grafana">
+            <div class="arch-node"><strong>Tkinter HMI</strong><small>Operator controls</small></div>
+            <div class="arch-node"><strong>Python line</strong><small>Stages and quality checks</small></div>
+            <div class="arch-node"><strong>InfluxDB</strong><small>Time-series telemetry</small></div>
+            <div class="arch-node"><strong>Grafana</strong><small>Dashboard panels</small></div>
+          </div>
+        </div>
+        <div class="stack" style="justify-content:center"><span>Object-oriented Python</span><span>Queues and worker thread</span><span>InfluxDB line protocol</span><span>Provisioned dashboard</span></div>
+        <div class="notice">This is a classroom software simulation. Defects and temperature are generated by the model; the project does not control physical factory equipment or provide safety-rated machine protection.</div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="shell">
+        <div class="eyebrow">Explore the implementation</div>
+        <h2>See how the marker line is put together</h2>
+        <div class="section-summary" style="color:#e0ddea;margin:0 auto 24px;max-width:650px">Review the Python backend, HMI, Docker Compose setup, and Grafana dashboard in the project repository.</div>
+        <a class="button button-primary" href="https://github.com/hamza25aamir-sudo/markerproductionline">Open project repository <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
   </main>
+
+  <footer>
+    <div class="shell footer-inner"><span>Marker Production Line · Applied Mechatronics</span><span>Python simulation · <a href="https://github.com/hamza25aamir-sudo/markerproductionline">GitHub repository</a></span></div>
+  </footer>
 </body>
 </html>

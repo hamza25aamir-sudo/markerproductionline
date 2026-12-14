@@ -92,4 +92,8 @@ python anim.py
 
 ## Project scope
 
-This is an educational software simulation. It does not control physical factory equipment. If you use AI-generated code in coursework, follow your assignment's disclosure requirements, include the requested prompt/output in your report, and review and explain your changes.
+This is an educational software simulation. It does not control physical factory equipment.
+
+## AI assistance
+
+OpenAI Codex assisted with creating the project portfolio website and writing this README, as well as repository setup and publishing. This statement describes that assistance; it does not claim authorship of the existing Python simulation files. If AI tools also contributed to code in `prod.py`, `hmi.py`, or `anim.py`, describe that contribution accurately in your coursework submission. Follow the assignment's disclosure rules and include the relevant prompts and AI-generated output in the report appendix if required. Review the submitted work and explain any changes you made.

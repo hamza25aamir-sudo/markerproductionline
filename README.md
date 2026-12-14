@@ -92,4 +92,4 @@ python anim.py
 
 ## AI assistance
 
-I used AI as a tool to help with parts of this project, including the portfolio website and README. I completed other parts of the project myself.
+AI assistance was used to create the portfolio website, write this README, and help configure and publish the repository.
